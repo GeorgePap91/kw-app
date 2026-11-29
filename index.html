@@ -719,6 +719,15 @@
   </div>
 </div>
 
+<!-- 2.20 · FEAT-28: επιβεβαίωση αυριανών υποδείξεων (flag showConfirm) -->
+<div class="pop" id="confbox" role="dialog" aria-modal="true" aria-labelledby="confbox-title" hidden>
+  <div class="pop-box">
+    <div class="pop-head"><h2 id="confbox-title">Αυριανές υποδείξεις</h2><button class="x" data-pop-close aria-label="Κλείσιμο">✕</button></div>
+    <p class="field-hint">Ένα πάτημα ανοίγει το μήνυμα έτοιμο. Εσύ πατάς μόνο «Αποστολή».</p>
+    <div id="cf-body"></div>
+  </div>
+</div>
+
 <div class="pop" id="closebox" role="dialog" aria-modal="true" aria-labelledby="closebox-title" hidden>
   <div class="pop-box">
     <div class="pop-head"><h2 id="closebox-title">Κλείσε τη μέρα σου</h2><button class="x" data-pop-close aria-label="Κλείσιμο">✕</button></div>
@@ -808,9 +817,16 @@
       <button class="chip" data-res="Δεν απάντησε" role="radio" aria-checked="false">Δεν απάντησε</button>
     </div>
     <p class="field-hint" id="cn-noanswer-hint" hidden>Μπαίνει και follow-up στο ημερολόγιο, όπως με το «Δεν απάντησε».</p>
-    <label class="field"><span>Σημείωση για αυτή την κλήση</span>
+    <label class="field"><span id="cn-note-label">Σημείωση για αυτή την κλήση</span>
       <textarea id="cn-note" rows="4" maxlength="1000" placeholder="Τι είπατε, τι ψάχνει, επόμενο βήμα…"></textarea></label>
     <p class="field-hint">Μπορείς και να μιλήσεις: πάτα το μικρόφωνο του πληκτρολογίου. Μη γράφεις ΑΦΜ ή αριθμό ταυτότητας.</p>
+    <!-- 2.20 · FEAT-27: ένα πάτημα στο αποτέλεσμα = αποθήκευση (flag quickCall) -->
+    <div class="cn-quick" id="cn-quick" hidden>
+      <button type="button" class="btn solid-red" data-q="talk">Μιλήσαμε</button>
+      <button type="button" class="btn" data-q="show">Κλείσαμε υπόδειξη</button>
+      <button type="button" class="btn" data-q="na">Δεν απάντησε</button>
+      <button type="button" class="btn" data-q="notint">Δεν ενδιαφέρθηκε</button>
+    </div>
     <button class="btn solid-red wide" id="cn-save">Αποθήκευση</button>
     <button class="btn wide gap-top" id="cn-later">Αργότερα</button>
     <p class="save-hint" id="cn-hint" aria-live="polite"></p>
@@ -1427,6 +1443,7 @@
 <script src="auto.js"></script>
 <script src="usage.js"></script>
 <script src="close.js"></script>
+<script src="confirm.js"></script>
 <script src="dayroute.js"></script>
 <script src="dash.js"></script>
 <script src="reports.js"></script>

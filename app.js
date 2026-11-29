@@ -23,10 +23,10 @@ if (window.top !== window.self) {
 // ─────────────────────────────────────────────────────────────
 
 /** Έκδοση σελίδας. */
-var APP_VERSION = '2.19';
+var APP_VERSION = '2.20';
 
 /** Έκδοση server που περιμένει η σελίδα. */
-var API_VERSION = '1.28';
+var API_VERSION = '1.29';
 
 var API = (window.KW_CONFIG || {}).API_URL || '';
 var params = new URLSearchParams(location.search);
@@ -187,7 +187,7 @@ function showPane(container, value) {
 // αποφασίζουμε εμείς: κλείνει το ανοιχτό φύλλο, γυρίζει στο Σήμερα ή ρωτά για έξοδο.
 // Το κλείσιμο από τις Πρόσφατες δεν φτάνει ποτέ στη σελίδα, και αυτό δεν αλλάζει.
 
-var POPS = ['present', 'smsbox', 'quick', 'pick', 'callnote', 'offer', 'lpick', 'matchbox', 'dropbox', 'reportbox', 'propedit', 'usagebox', 'closebox', 'mktbox', 'demand', 'pcbox'];
+var POPS = ['present', 'smsbox', 'quick', 'pick', 'callnote', 'offer', 'lpick', 'matchbox', 'dropbox', 'reportbox', 'propedit', 'usagebox', 'closebox', 'mktbox', 'demand', 'pcbox', 'confbox'];
 var SHEETS = ['goals', 'review', 'alead', 'aprop', 'referral', 'contact-edit', 'templates', 'task', 'settings', 'showing', 'propdetail', 'contact', 'detail'];
 var exiting = false;
 
@@ -1651,8 +1651,10 @@ function renderToday() {
   }
   // 2.8 · FEAT-25: μετά τις 17:00, «Κλείσε τη μέρα σου» πρώτο στα «Θέλουν προσοχή»
   var closeN = window.kwClose && S.flags && S.flags.dayClose && h >= 17 ? window.kwClose.items().length : 0;
+  var confN = window.kwConfirm ? window.kwConfirm.count() : 0;           // 2.20 · FEAT-28 (μετρά από τις 17:00)
+  var confRow = confN ? attItem('data-confirm="1"', 'sms', 'Επιβεβαίωσε τις αυριανές υποδείξεις', plural(confN, 'πελάτης', 'πελάτες') + ' · 1 πάτημα ο καθένας', 'warn') : '';
   var cols = '<div class="today-cols"><div class="t-col">' + main + '</div><div class="t-col">' +
-    (closeN ? '<div class="mlist close-row">' + attItem('data-dayclose="1"', 'check', 'Κλείσε τη μέρα σου', plural(closeN, 'εκκρεμότητα', 'εκκρεμότητες') + ' · θέλει 1 λεπτό', 'ok') + '</div>' : '') +
+    (closeN || confN ? '<div class="mlist close-row">' + confRow + (closeN ? attItem('data-dayclose="1"', 'check', 'Κλείσε τη μέρα σου', plural(closeN, 'εκκρεμότητα', 'εκκρεμότητες') + ' · θέλει 1 λεπτό', 'ok') : '') + '</div>' : '') +
     side + '</div></div>';
 
   if (simpleOn('simpleToday')) {
@@ -1661,6 +1663,7 @@ function renderToday() {
     var todo = [];
     var put = function (rank, itemHtml) { todo.push({ r: rank, i: todo.length, html: itemHtml }); };
     var nm = function (l) { return l.name || 'Χωρίς όνομα'; };
+    if (confN) put(4, confRow);
     if (closeN) put(5, attItem('data-dayclose="1"', 'check', 'Κλείσε τη μέρα σου', plural(closeN, 'εκκρεμότητα', 'εκκρεμότητες') + ' · θέλει 1 λεπτό', 'ok'));
     (S.boot.reviews || []).forEach(function (r) {
       put(10, attItem('data-fix="' + esc(r.id) + '"', 'alert', 'Θέλει διόρθωση · ' + r.title, '«' + r.note + '»', 'bad'));
@@ -1741,6 +1744,9 @@ function renderToday() {
   if (rt && window.kwRoute) window.kwRoute.wire(el);
   el.querySelectorAll('[data-dayclose]').forEach(function (b) {
     b.onclick = function () { if (window.kwClose) window.kwClose.open(); };
+  });
+  el.querySelectorAll('[data-confirm]').forEach(function (b) {
+    b.onclick = function () { if (window.kwConfirm) window.kwConfirm.open(); };
   });
   if ($('today-all')) $('today-all').onclick = function () { S.todayAll = !S.todayAll; renderToday(); };
   el.querySelectorAll('[data-more]').forEach(function (b) {
@@ -2400,6 +2406,7 @@ function routeTo(where, opts) {
   if (where === 'form') return goto('metrics');
   if (where === 'match') { goto('today'); if (window.kwMatch) window.kwMatch.open(); return; }   // 2.5 · FEAT-11
   if (where === 'dayclose') { goto('today'); if (window.kwClose) window.kwClose.open(); return; }   // 2.8 · FEAT-25
+  if (where === 'confirm') { goto('today'); if (window.kwConfirm) window.kwConfirm.open(); return; }  // 2.20 · FEAT-28
   if (where === 'drop') { goto('today'); if (window.kwAuto) window.kwAuto.drop(); return; }       // 2.6 · FEAT-12
   if (where === 'phonecontacts') { goto('contacts'); if (window.kwPc) window.kwPc.open(); return; }   // 2.17
   if (where.indexOf('prop:') === 0) {
@@ -2912,6 +2919,8 @@ var SMS_KINDS = {
 
 /** 2.7: αν το κινητό έχει ακόμα παλιά στοιχεία από τον server (χωρίς τα νέα μηνύματα), ισχύουν αυτά. */
 var TPL_FALLBACK = {
+  reminder: { el: 'Υπενθύμιση για το ραντεβού μας {ημέρα} στις {ώρα}[, {διεύθυνση}]. {όνομά μου}',   // 2.20: ίδιο με τον server, για να μην ανοίξει ποτέ άδειο
+              en: 'Reminder of our appointment {ημέρα} at {ώρα}[, {διεύθυνση}]. {όνομά μου}' },
   noanswer: { el: 'Γεια σας[ {πελάτης}], σας κάλεσα[ για το ακίνητο {κωδικός}] αλλά δεν σας βρήκα. Καλέστε με όποτε μπορείτε[ στο {κινητό μου}]. {όνομά μου}, {γραφείο}',
               en: 'Hello[ {πελάτης}], I tried to call you[ about property {κωδικός}]. Please call me back[ at {κινητό μου}]. {όνομά μου}, {γραφείο}' },
   after:    { el: 'Γεια σας[ {πελάτης}], ευχαριστώ για τη σημερινή υπόδειξη. Πώς σας φάνηκε το ακίνητο; Είμαι στη διάθεσή σας για ό,τι χρειαστείτε. {όνομά μου}',
@@ -3756,7 +3765,7 @@ function fillSettings() {
     (server !== API_VERSION ? ' — δεν ταιριάζουν, ολοκλήρωσε την εγκατάσταση' : '');
   v.className = 'version' + (server !== API_VERSION ? ' warn' : '');
   // 2.3.3: ποια νέα features είναι ανοιχτά σε αυτό το κινητό (για έλεγχο μετά από κάθε εγκατάσταση)
-  var FEAT_NAMES = { smartMemory: '«Συχνά:» στο Προφίλ', oneTapPush: 'Κουμπιά ειδοποίησης', swipeRows: 'Σύρσιμο', peekProp: 'Παρατεταμένο πάτημα', callLadder: 'Σειρά follow-up', newPropMatch: 'Νέο ακίνητο → πελάτες', priceDrop: 'Μείωση τιμής', ownerReport: 'Αναφορά ιδιοκτήτη', coolingClients: 'Πάρε σήμερα', dayClose: 'Κλείσιμο ημέρας', usageMail: 'Εβδομαδιαίο email', dayRoute: 'Διαδρομή ημέρας' };
+  var FEAT_NAMES = { smartMemory: '«Συχνά:» στο Προφίλ', oneTapPush: 'Κουμπιά ειδοποίησης', swipeRows: 'Σύρσιμο', peekProp: 'Παρατεταμένο πάτημα', callLadder: 'Σειρά follow-up', newPropMatch: 'Νέο ακίνητο → πελάτες', priceDrop: 'Μείωση τιμής', ownerReport: 'Αναφορά ιδιοκτήτη', coolingClients: 'Πάρε σήμερα', dayClose: 'Κλείσιμο ημέρας', usageMail: 'Εβδομαδιαίο email', dayRoute: 'Διαδρομή ημέρας', quickCall: '«Πώς πήγε;» με 1 πάτημα', showConfirm: 'Επιβεβαίωση αυριανών υποδείξεων' };
   var on = Object.keys(S.flags || {}).filter(function (k) { return S.flags[k]; })
     .map(function (k) { return FEAT_NAMES[k] || k; });
   v.textContent += ' · Νέα: ' + (on.length ? on.join(', ') : 'κανένα ανοιχτό');
@@ -6412,6 +6421,15 @@ function openCallNote(pc, c) {
   $('cn-hint').className = 'save-hint';
   $('cn-save').disabled = false;
   $('cn-later').textContent = c ? 'Άκυρο' : 'Αργότερα';
+  // 2.20 · FEAT-27: νέα κλήση + flag quickCall → 4 κουμπιά, το πάτημα αποθηκεύει αμέσως.
+  var quick = !c && !!(S.flags && S.flags.quickCall);
+  $('cn-quick').hidden = !quick;
+  $('cn-result').hidden = quick;
+  $('cn-save').hidden = quick;
+  $('cn-noanswer-hint').hidden = true;
+  $('cn-note').rows = quick ? 2 : 4;
+  $('cn-note-label').textContent = quick ? 'Σημείωση (αν θες), μετά πάτα το αποτέλεσμα' : 'Σημείωση για αυτή την κλήση';
+  $$('#cn-quick [data-q]').forEach(function (b) { b.disabled = false; });
   openPop('callnote');
 }
 
@@ -6424,19 +6442,47 @@ function wireCallNote() {
   $('cn-later').onclick = function () { clearPendingCall(); closePop('callnote'); };
   $('callnote').querySelector('[data-pop-close]').addEventListener('click', clearPendingCall);
   $('cn-save').onclick = onSaveCallNote;
+  $$('#cn-quick [data-q]').forEach(function (b) { b.onclick = function () { onQuickCall(b.dataset.q); }; });
+}
+
+/**
+ * 2.20 · FEAT-27 · «Πώς πήγε;» με 1 πάτημα. Η κλήση γράφεται πάντα με αποτέλεσμα του φύλλου
+ * Κλήσεων (Μιλήσαμε / Δεν απάντησε)· η επόμενη ενέργεια γίνεται αμέσως μετά:
+ *   show   → ανοίγει ο πελάτης με «Νέα υπόδειξη»
+ *   na     → κατάσταση «Δεν απάντησε» + follow-up (όπως πάντα)
+ *   notint → κατάσταση «Δεν ενδιαφέρθηκε» (2.19)
+ */
+var QUICK_CALL = {
+  talk:   { result: 'Μιλήσαμε' },
+  show:   { result: 'Μιλήσαμε', then: 'show' },
+  na:     { result: 'Δεν απάντησε' },
+  notint: { result: 'Μιλήσαμε', then: 'notint' }
+};
+
+function onQuickCall(key) {
+  var q = QUICK_CALL[key];
+  if (!q || !S.cn) return;
+  $$('#cn-quick [data-q]').forEach(function (b) { b.disabled = true; });
+  saveCallNote(q.result, q.then).catch(function () {
+    $$('#cn-quick [data-q]').forEach(function (b) { b.disabled = false; });
+  });
 }
 
 function onSaveCallNote() {
-  var cn = S.cn;
-  if (!cn) return;
   var on = $$('#cn-result .chip.is-on')[0];
-  var result = on ? on.dataset.res : '';
+  saveCallNote(on ? on.dataset.res : '', null).catch(function () {});
+}
+
+/** then: null | 'show' | 'notint' (2.20 · FEAT-27). Επιστρέφει Promise· απορρίπτεται αν δεν αποθηκεύτηκε. */
+function saveCallNote(result, then) {
+  var cn = S.cn;
+  if (!cn) return Promise.resolve();
   var note = $('cn-note').value.trim();
   var btn = $('cn-save');
   btn.disabled = true;
   $('cn-hint').className = 'save-hint';
   $('cn-hint').textContent = 'Αποθήκευση…';
-  send('callNote', { id: cn.lead, cid: cn.cid, result: result, note: note, at: cn.at }).then(function (rr) {
+  return send('callNote', { id: cn.lead, cid: cn.cid, result: result, note: note, at: cn.at }).then(function (rr) {
     var res = rr.data;
     merge(res.lead);
     var noAnswer = cn.fresh && result === 'Δεν απάντησε' && res.lead.status !== ST.NO_ANSWER;
@@ -6445,6 +6491,19 @@ function onSaveCallNote() {
     if (S.lead && S.lead.id === res.lead.id) fillDetail(res.lead);
     if (S.view === 'calls' || S.view === 'today') render();
     toast(res.masked ? 'Αποθηκεύτηκε. Αριθμοί ταυτότητας/ΑΦΜ σβήστηκαν.' : 'Η σημείωση αποθηκεύτηκε', res.masked);
+    if (then === 'show') {                          // 2.20 · FEAT-27: κατευθείαν στη νέα υπόδειξη
+      openLead(res.lead.id, {});
+      if (S.lead && S.lead.id === res.lead.id) openShowingForm(true);
+      return;
+    }
+    if (then === 'notint' && res.lead.status !== ST.NOT_INTERESTED) {
+      return send('status', { id: res.lead.id, status: ST.NOT_INTERESTED }).then(function (r3) {
+        merge(r3.data);
+        if (S.lead && S.lead.id === r3.data.id) fillDetail(r3.data);
+        if (S.view === 'calls' || S.view === 'today') render();
+        toast('Σημειώθηκε: Δεν ενδιαφέρθηκε');
+      });
+    }
     // «Δεν απάντησε» → όπως το κουμπί: κατάσταση και follow-up στο ημερολόγιο.
     if (noAnswer) {
       return send('status', { id: res.lead.id, status: ST.NO_ANSWER }).then(function (r2) {
@@ -6458,6 +6517,7 @@ function onSaveCallNote() {
     btn.disabled = false;
     $('cn-hint').className = 'save-hint err';
     $('cn-hint').textContent = 'Δεν αποθηκεύτηκε: ' + e.message;
+    throw e;
   });
 }
 
@@ -8385,6 +8445,7 @@ window.needsOutcome = needsOutcome; window.niceDate = niceDate; window.lowerDay 
 window.skel = skel; window.initials = initials; window.fillInitials = fillInitials; window.roles = roles;      // 2.9
 window.openSheet = openSheet; window.closeSheet = closeSheet; window.goto = goto;
 window.loadContacts = loadContacts; window.openContact = openContact; window.intlPhone = intlPhone; window.label = label;   // 2.17 · phonecontacts.js
+window.buildSmsText = buildSmsText; window.nowStamp = nowStamp; window.upcoming = upcoming;   // 2.20 · confirm.js
 window.smsHref = smsHref; window.callLead = callLead; window.parseStamp = parseStamp; window.ST_ANSWERED = ST.ANSWERED;   // 2.6
 
 // ── Εκκίνηση (τελευταία, αφού έχουν οριστεί όλα) ──

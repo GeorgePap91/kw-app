@@ -21,7 +21,7 @@
  */
 
 /** Έκδοση backend. Πρέπει να ταιριάζει με το APP_VERSION του app.js. */
-const VERSION = '1.28';
+const VERSION = '1.29';
 
 /**
  * Ρυθμίσεις που διαφέρουν ανά περιβάλλον (DEV / PROD) ή είναι ιδιωτικές.
@@ -1713,7 +1713,7 @@ function ladderStep_(tries, now) {
 
 // Προεπιλογές για νέες λειτουργίες, ώστε να βγαίνουν χωρίς χειροκίνητο βήμα: πρώτα στους Admin.
 // Ό,τι γράφει η Ιδιότητα σεναρίου FEATURES υπερισχύει (π.χ. "all" ή "off"). Ποτέ email εδώ.
-const FEATURE_DEFAULTS = { reqDocs: 'admin', propNotes: 'admin', demandForm: 'admin', phoneContacts: 'admin' };   // 2.17: επαφές κινητού   // 1.23 · 2.14 (φόρμα ζήτησης)
+const FEATURE_DEFAULTS = { reqDocs: 'admin', propNotes: 'admin', demandForm: 'admin', phoneContacts: 'admin', quickCall: 'admin', showConfirm: 'admin' };   // 2.20: FEAT-27, FEAT-28   // 2.17: επαφές κινητού   // 1.23 · 2.14 (φόρμα ζήτησης)
 
 function featureFlags_(agent) {
   let cfg = {};
