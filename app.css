@@ -1626,3 +1626,17 @@ html[data-size="xl"] .rp-grid{grid-template-columns:1fr}
 .rp-tile.ok{background:var(--g-bg2);border-color:var(--g-line)}
 .rp-tile.ok b{color:var(--green)}
 .rp-sum{margin:.875rem .25rem .5rem;font-size:1rem;font-weight:600}
+
+/* 2.20 · FEAT-27: «Πώς πήγε;» με 1 πάτημα */
+.cn-quick{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.25rem 0 .5rem}
+.cn-quick .btn{min-height:3.5rem;justify-content:center;text-align:center;white-space:normal;line-height:1.2}
+/* 2.20 · FEAT-28: επιβεβαίωση αυριανών υποδείξεων */
+.cf-row{padding:.75rem 0;border-top:1px solid var(--line)}
+.cf-row:first-of-type{border-top:0}
+.cf-who{display:flex;flex-direction:column;gap:.125rem;margin-bottom:.5rem}
+.cf-who b{font-size:1.0625rem}
+.cf-who span{color:var(--ink-2);font-size:.9375rem}
+.cf-who .tag{align-self:flex-start;margin-top:.25rem}
+.cf-acts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.cf-acts .btn{min-height:3rem;justify-content:center}
+.cf-row.is-sent .cf-who b{color:var(--ink-2)}
